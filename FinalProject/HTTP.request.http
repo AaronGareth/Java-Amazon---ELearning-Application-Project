@@ -1,0 +1,548 @@
+### ============================================================
+### E-Learning Platform API — Complete Test Suite
+### Base URL: http://localhost:8080
+###
+### HOW TO RUN:
+###
+### STEP 1: Reset the database:
+###         mysql -u root -proot < elearning_db.sql
+### STEP 2: Start your Spring Boot app (green play button)
+### STEP 3: Run Section 1 to register all 3 users (expect 201)
+### STEP 4: Run Section 2 to login — copy each token and
+###         paste into the @STUDENT_TOKEN / @INSTRUCTOR_TOKEN /
+###         @ADMIN_TOKEN variables below
+### STEP 5: Run sections 3-10 in order
+###
+### TOKEN EXPIRY: Tokens expire after 24 hours.
+### If you get 401, login again and get a fresh token.
+### ============================================================
+
+@baseUrl = http://localhost:8080
+
+### PASTE YOUR TOKENS HERE after running Section 2:
+@STUDENT_TOKEN = eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJzdHVkZW50QHRlc3QuY29tIiwiaWF0IjoxNzgxMzUxOTE2LCJleHAiOjE3ODE0MzgzMTZ9.0lCMCpkUCkB_et5CTu0_5Bc2fS8yYa7H7KWKe7sINJI
+@INSTRUCTOR_TOKEN = eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJpbnN0cnVjdG9yQHRlc3QuY29tIiwiaWF0IjoxNzgxMzUxOTM1LCJleHAiOjE3ODE0MzgzMzV9.bDppM4Qc_jvME8C9Muuztk5L1pc0jYM0ePnbHftm2Dw
+@ADMIN_TOKEN = eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhZG1pbkB0ZXN0LmNvbSIsImlhdCI6MTc4MTM1MTk1MywiZXhwIjoxNzgxNDM4MzUzfQ.Zds9CwnFoCEQheZ5K9UZyUYkvFCb4h58F_RUM3Gaeso
+
+
+### ============================================================
+### SECTION 1 — REGISTER USERS (expect 201 Created)
+### ============================================================
+
+### 1a. Register Student
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "name": "Gareth Student",
+  "email": "student@test.com",
+  "password": "password123",
+  "role": "STUDENT"
+}
+
+###
+
+### 1b. Register Instructor
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "name": "Aaron Instructor",
+  "email": "instructor@test.com",
+  "password": "password123",
+  "role": "INSTRUCTOR",
+  "bio": "Senior Java Developer with 5 years experience",
+  "expertise": "Spring Boot, REST APIs, Microservices"
+}
+
+###
+
+### 1c. Register Admin
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "name": "Jane Admin",
+  "email": "admin@test.com",
+  "password": "password123",
+  "role": "ADMIN"
+}
+
+###
+
+### 1d. VALIDATION TEST — Missing email (expect 400)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "name": "Bad User",
+  "password": "password123",
+  "role": "STUDENT"
+}
+
+###
+
+### 1e. VALIDATION TEST — Invalid email format (expect 400)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "name": "Bad User",
+  "email": "not-an-email",
+  "password": "password123",
+  "role": "STUDENT"
+}
+
+###
+
+### 1f. DUPLICATE TEST — Same email again (expect 409 Conflict)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "name": "Gareth Student",
+  "email": "student@test.com",
+  "password": "password123",
+  "role": "STUDENT"
+}
+
+
+### ============================================================
+### SECTION 2 — LOGIN AND GET TOKENS
+###
+### After each login, copy the "token" from the response body
+### and paste it into the variables at the top of this file.
+###
+### Expected: 200 OK with { token, email, role }
+### ============================================================
+
+### 2a. Login as Student
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "student@test.com",
+  "password": "password123"
+}
+
+###
+
+### 2b. Login as Instructor
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "instructor@test.com",
+  "password": "password123"
+}
+
+###
+
+### 2c. Login as Admin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@test.com",
+  "password": "password123"
+}
+
+###
+
+### 2d. SECURITY TEST — Wrong password (expect 401)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "student@test.com",
+  "password": "wrongpassword"
+}
+
+
+### ============================================================
+### SECTION 3 — COURSES (Public GET — no token needed)
+###
+### Note: 3a returns [] until you create courses in Section 4
+### ============================================================
+
+### 3a. Get all courses — PUBLIC (expect 200)
+GET {{baseUrl}}/api/courses
+
+###
+
+### 3b. Get course that does not exist (expect 404)
+GET {{baseUrl}}/api/courses/999
+
+
+### ============================================================
+### SECTION 4 — COURSES (Create / Update / Delete)
+###
+### Run 4a and 4b FIRST to create courses.
+###   - Course 1 = VideoCourse
+###   - Course 2 = TextCourse
+###   - Instructor ID = 2 (registered second in Section 1)
+### ============================================================
+
+### 4a. Create VideoCourse — INSTRUCTOR only (expect 201)
+POST {{baseUrl}}/api/courses
+Content-Type: application/json
+Authorization: Bearer {{INSTRUCTOR_TOKEN}}
+
+{
+  "type": "video",
+  "title": "Spring Boot Masterclass",
+  "description": "Learn Spring Boot from scratch — REST APIs, JPA, Security and more",
+  "price": 49.99,
+  "instructor": { "id": 2 },
+  "videoUrl": "https://example.com/springboot-course.mp4",
+  "duration": 300,
+  "resolution": "1080p"
+}
+
+###
+
+### 4b. Create TextCourse — INSTRUCTOR only (expect 201)
+POST {{baseUrl}}/api/courses
+Content-Type: application/json
+Authorization: Bearer {{INSTRUCTOR_TOKEN}}
+
+{
+  "type": "text",
+  "title": "Java Collections Deep Dive",
+  "description": "Master Lists, Sets, Maps, and Streams in Java",
+  "price": 29.99,
+  "instructor": { "id": 2 },
+  "content": "Chapter 1: ArrayList vs LinkedList...",
+  "pageCount": 120,
+  "readingTime": 180
+}
+
+###
+
+### 4c. SECURITY TEST — Student trying to create course (expect 403)
+POST {{baseUrl}}/api/courses
+Content-Type: application/json
+Authorization: Bearer {{STUDENT_TOKEN}}
+
+{
+  "type": "video",
+  "title": "Should not work",
+  "description": "This should fail",
+  "price": 9.99,
+  "instructor": { "id": 1 },
+  "videoUrl": "https://example.com/fail.mp4",
+  "duration": 60,
+  "resolution": "720p"
+}
+
+###
+
+### 4d. Get course by ID (expect 200 — course 1 created in 4a)
+GET {{baseUrl}}/api/courses/1
+
+###
+
+### 4e. Update course — INSTRUCTOR only (expect 200)
+PUT {{baseUrl}}/api/courses/1
+Content-Type: application/json
+Authorization: Bearer {{INSTRUCTOR_TOKEN}}
+
+{
+  "type": "video",
+  "title": "Spring Boot Masterclass — Updated",
+  "description": "Now includes Spring AI content",
+  "price": 59.99
+}
+
+###
+
+### 4f. SECURITY TEST — Student trying to delete (expect 403)
+DELETE {{baseUrl}}/api/courses/2
+Authorization: Bearer {{STUDENT_TOKEN}}
+
+
+### ============================================================
+### SECTION 5 — ENROLLMENTS
+###
+### Uses course 1 (from 4a) and student 1 (from 1a)
+### ============================================================
+
+### 5a. Enroll student in course 1 (expect 201)
+POST {{baseUrl}}/api/enrollments?studentId=1&courseId=1
+Authorization: Bearer {{STUDENT_TOKEN}}
+
+###
+
+### 5b. BUSINESS LOGIC TEST — Enroll again (expect 409 Conflict)
+POST {{baseUrl}}/api/enrollments?studentId=1&courseId=1
+Authorization: Bearer {{STUDENT_TOKEN}}
+
+###
+
+### 5c. Get my enrollments (expect 200 with list)
+GET {{baseUrl}}/api/enrollments/my?studentId=1
+Authorization: Bearer {{STUDENT_TOKEN}}
+
+###
+
+### 5d. Update progress to 50% (expect 200)
+PUT {{baseUrl}}/api/enrollments/1/progress?progress=50
+Authorization: Bearer {{STUDENT_TOKEN}}
+
+###
+
+### 5e. Update progress to 100% (expect 200)
+### Must be 100% before generating a certificate in Section 7
+PUT {{baseUrl}}/api/enrollments/1/progress?progress=100
+Authorization: Bearer {{STUDENT_TOKEN}}
+
+###
+
+### 5f. VALIDATION TEST — Progress over 100 (expect 400)
+PUT {{baseUrl}}/api/enrollments/1/progress?progress=150
+Authorization: Bearer {{STUDENT_TOKEN}}
+
+
+### ============================================================
+### SECTION 6 — QUIZZES
+###
+### Uses course 1 (from 4a)
+### ============================================================
+
+### 6a. Get all quizzes for course 1 (expect 200, may be [])
+GET {{baseUrl}}/api/quizzes/course/1
+Authorization: Bearer {{STUDENT_TOKEN}}
+
+###
+
+### 6b. Create quiz — INSTRUCTOR only (expect 201)
+POST {{baseUrl}}/api/quizzes
+Content-Type: application/json
+Authorization: Bearer {{INSTRUCTOR_TOKEN}}
+
+{
+  "title": "Spring Boot Basics Quiz",
+  "questions": "[{\"question\":\"What annotation starts a Spring Boot app?\",\"options\":[\"@SpringBootApplication\",\"@SpringApp\",\"@BootApplication\"],\"answer\":0},{\"question\":\"What is the default port?\",\"options\":[\"8080\",\"3000\",\"5000\"],\"answer\":0}]",
+  "passingScore": 70,
+  "course": { "id": 1 }
+}
+
+###
+
+### 6c. Get quiz by ID (expect 200)
+GET {{baseUrl}}/api/quizzes/1
+Authorization: Bearer {{STUDENT_TOKEN}}
+
+###
+
+### 6d. Update quiz — INSTRUCTOR or ADMIN (expect 200)
+PUT {{baseUrl}}/api/quizzes/1
+Content-Type: application/json
+Authorization: Bearer {{INSTRUCTOR_TOKEN}}
+
+{
+  "title": "Spring Boot Basics Quiz — v2",
+  "questions": "[{\"question\":\"What does JPA stand for?\",\"options\":[\"Java Persistence API\",\"Java Programming API\"],\"answer\":0}]",
+  "passingScore": 80
+}
+
+###
+
+### 6e. Delete quiz — ADMIN only (expect 204)
+DELETE {{baseUrl}}/api/quizzes/1
+Authorization: Bearer {{ADMIN_TOKEN}}
+
+
+### ============================================================
+### SECTION 7 — CERTIFICATES
+###
+### Prerequisites:
+###   - Student enrolled in course 1 (done in 5a)
+###   - Progress = 100% (done in 5e)
+### ============================================================
+
+### 7a. Get my certificates (expect 200, empty list [])
+GET {{baseUrl}}/api/certificates/my?studentId=1
+Authorization: Bearer {{STUDENT_TOKEN}}
+
+###
+
+### 7b. Enroll in course 2 (for testing progress < 100 rejection)
+POST {{baseUrl}}/api/enrollments?studentId=1&courseId=2
+Authorization: Bearer {{STUDENT_TOKEN}}
+
+###
+
+### 7b2. BUSINESS LOGIC — Generate cert with progress < 100% (expect 409)
+POST {{baseUrl}}/api/certificates/generate?studentId=1&courseId=2
+Authorization: Bearer {{ADMIN_TOKEN}}
+
+###
+
+### 7c. Generate certificate — ADMIN only (expect 201)
+### Student enrolled in course 1 with progress = 100%
+POST {{baseUrl}}/api/certificates/generate?studentId=1&courseId=1
+Authorization: Bearer {{ADMIN_TOKEN}}
+
+###
+
+### 7d. Get certificate by numeric ID (expect 200)
+### Use the "id" field from 7c response (number, e.g. 1)
+### DO NOT use the certificateCode here — that's for 7e
+GET {{baseUrl}}/api/certificates/1
+Authorization: Bearer {{STUDENT_TOKEN}}
+
+###
+
+### 7e. Verify certificate by code — PUBLIC, no token (expect 200)
+### Replace PASTE_CERT_CODE with the "certificateCode" from 7c response
+### Example: E44D076A-78F
+GET {{baseUrl}}/api/certificates/verify/PASTE_CERT_CODE
+
+###
+
+### 7f. BUSINESS LOGIC — Duplicate certificate (expect 409)
+POST {{baseUrl}}/api/certificates/generate?studentId=1&courseId=1
+Authorization: Bearer {{ADMIN_TOKEN}}
+
+###
+
+### 7g. Revoke certificate — ADMIN only (expect 204)
+DELETE {{baseUrl}}/api/certificates/1
+Authorization: Bearer {{ADMIN_TOKEN}}
+
+
+### ============================================================
+### SECTION 8 — SPRING AI
+###
+### Requires valid OPENAI_API_KEY environment variable set.
+### Make sure course 1 exists (4a) and student is enrolled (5a).
+### ============================================================
+
+### 8a. AI Course Recommendation with learning goal (expect 200)
+POST {{baseUrl}}/api/ai/recommend
+Content-Type: application/json
+Authorization: Bearer {{STUDENT_TOKEN}}
+
+{
+  "studentId": 1,
+  "learningGoal": "I want to become a backend Java developer and learn Spring Boot and REST APIs"
+}
+
+###
+
+### 8b. AI Course Recommendation without learning goal (expect 200)
+POST {{baseUrl}}/api/ai/recommend
+Content-Type: application/json
+Authorization: Bearer {{STUDENT_TOKEN}}
+
+{
+  "studentId": 1
+}
+
+###
+
+### 8c. AI Generate Quiz — Medium, 5 questions (expect 200)
+POST {{baseUrl}}/api/ai/generate-quiz
+Content-Type: application/json
+Authorization: Bearer {{INSTRUCTOR_TOKEN}}
+
+{
+  "courseId": 1,
+  "numberOfQuestions": 5,
+  "difficulty": "medium"
+}
+
+###
+
+### 8d. AI Generate Quiz — Hard, 10 questions (expect 200)
+POST {{baseUrl}}/api/ai/generate-quiz
+Content-Type: application/json
+Authorization: Bearer {{INSTRUCTOR_TOKEN}}
+
+{
+  "courseId": 1,
+  "numberOfQuestions": 10,
+  "difficulty": "hard"
+}
+
+###
+
+### 8e. AI Study Assistant — in-scope question (expect 200)
+POST {{baseUrl}}/api/ai/study-assistant
+Content-Type: application/json
+Authorization: Bearer {{STUDENT_TOKEN}}
+
+{
+  "courseId": 1,
+  "question": "What is the difference between @RestController and @Controller in Spring Boot?"
+}
+
+###
+
+### 8f. AI Study Assistant — off-topic question (expect 200, AI redirects)
+POST {{baseUrl}}/api/ai/study-assistant
+Content-Type: application/json
+Authorization: Bearer {{STUDENT_TOKEN}}
+
+{
+  "courseId": 1,
+  "question": "What is the capital of France?"
+}
+
+
+### ============================================================
+### SECTION 9 — SECURITY EDGE CASES
+### ============================================================
+
+### 9a. No token on protected route (expect 401)
+GET {{baseUrl}}/api/enrollments/my?studentId=1
+
+###
+
+### 9b. Invalid token (expect 401)
+GET {{baseUrl}}/api/enrollments/my?studentId=1
+Authorization: Bearer this.is.not.a.valid.token
+
+###
+
+### 9c. Student accessing Admin-only route (expect 403)
+DELETE {{baseUrl}}/api/courses/1
+Authorization: Bearer {{STUDENT_TOKEN}}
+
+###
+
+### 9d. Instructor accessing Student-only route (expect 403)
+GET {{baseUrl}}/api/enrollments/my?studentId=1
+Authorization: Bearer {{INSTRUCTOR_TOKEN}}
+
+
+### ============================================================
+### SECTION 10 — CASCADE DELETE (run LAST)
+###
+### Deletes course 2 and all its enrollments/quizzes/certificates
+### ============================================================
+
+### 10a. Delete course 2 — ADMIN only (expect 204)
+DELETE {{baseUrl}}/api/courses/2
+Authorization: Bearer {{ADMIN_TOKEN}}
+
+###
+
+### 10b. Verify course 2 is gone (expect 404)
+GET {{baseUrl}}/api/courses/2
+
+
+### ============================================================
+### EXPECTED STATUS CODES
+###
+### 200 — Success (GET, PUT)
+### 201 — Created (POST register, course, enroll, certificate)
+### 204 — No Content (DELETE)
+### 400 — Validation error (missing fields, progress > 100)
+### 401 — Unauthorized (no token, bad token, wrong password)
+### 403 — Forbidden (valid token, wrong role)
+### 404 — Not found (resource doesn't exist)
+### 409 — Conflict (duplicate email, enrollment, certificate,
+###        or progress < 100% for certificate)
+### ============================================================

@@ -1,0 +1,24 @@
+# ===== Compiled =====
+target/
+*.class
+*.jar
+*.war
+
+# ===== IntelliJ =====
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# ===== Maven =====
+.mvn/
+mvn.cmd
+
+# ===== Secrets — NEVER commit these =====
+src/main/resources/application.properties
+.env
+*.env
+
+# ===== OS files =====
+.DS_Store
+Thumbs.db
